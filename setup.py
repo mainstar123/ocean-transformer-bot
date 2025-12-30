@@ -12,7 +12,7 @@ install_requirements = [
     "dash[testing]==2.18.2",
     "dash_bootstrap_components==1.6.0",
     "dateparser==1.2.0",
-    "duckdb==1.1.3",
+    "duckdb==1.4.3",
     "enforce_typing",
     "eth-account==0.11.0",
     "eth-keys==0.6.0",
