@@ -34,7 +34,7 @@ install_requirements = [
     "pyyaml",
     "requests==2.32.3",
     "requests-mock==1.12.1",
-    "scikit-learn==1.5.2",
+    "scikit-learn==1.8.0",
     "statsmodels==0.14.4",
     "time_machine==2.16.0",
     "typeguard==4.4.1",
