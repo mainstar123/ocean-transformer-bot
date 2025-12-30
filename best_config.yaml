@@ -1,0 +1,15 @@
+config: !!python/object/apply:collections.OrderedDict
+- - - autoregressive_n
+    - 500
+  - - learning_rate
+    - 0.003
+  - - transformer_dropout_rate
+    - 0.11632439049800504
+  - - transformer_heads
+    - 6
+  - - transformer_hidden
+    - 128
+  - - transformer_layers
+    - 4
+timestamp: '2025-12-24T18:05:40.180481'
+validation_accuracy: 0.5

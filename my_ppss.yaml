@@ -1,0 +1,890 @@
+# (web3_pp / network settings is at bottom, because it's long)
+lake_ss:
+  lake_dir: lake_data
+  feeds:
+    # Include all feeds that might be used for predictions (10 tokens × 2 timeframes = 20 feeds)
+    - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT 5m
+    - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT 1h
+  st_timestr: "2024-11-01" # Need enough data for max_n_train=10000 with 1h feeds: 10000 candles + maxshift buffer (testshift=9 + autoregressive_n=300 = 309) = 10309 candles needed. For 1h: 10309 hours = ~430 days. 450 days ensures sufficient data for both 5m and 1h feeds.
+  fin_timestr: now # ending date for data
+  export_db_data_to_parquet_files: True # export duckdb data base tables to parquet files
+  seconds_between_parquet_exports: 600 # export again to parquet after this amount of seconds have passed from last
+  number_of_files_after_which_re_export_db: 2 # number of files at which re-export table as 1 parquet file
+  api: ccxt
+
+predictoor_ss:
+  predict_train_feedsets:
+    # All 20 feeds: 10 5m feeds (base) + 10 1h feeds (extended at start of each hour)
+    # Base feeds (5m) - used normally (first 10 feeds)
+    - predict: binance BTC/USDT c 5m
+      train_on:
+        - binance BTC/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance ETH/USDT c 5m
+      train_on:
+        - binance ETH/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance BNB/USDT c 5m
+      train_on:
+        - binance BNB/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance XRP/USDT c 5m
+      train_on:
+        - binance XRP/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance ADA/USDT c 5m
+      train_on:
+        - binance ADA/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance DOGE/USDT c 5m
+      train_on:
+        - binance DOGE/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance SOL/USDT c 5m
+      train_on:
+        - binance SOL/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance LTC/USDT c 5m
+      train_on:
+        - binance LTC/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance TRX/USDT c 5m
+      train_on:
+        - binance TRX/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    - predict: binance DOT/USDT c 5m
+      train_on:
+        - binance DOT/USDT c 5m
+      ta_features: ["rsi", "macd"]
+    # Extended feeds (1h) - added at start of every hour (feeds 11-20)
+    - predict: binance BTC/USDT c 1h
+      train_on:
+        - binance BTC/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance ETH/USDT c 1h
+      train_on:
+        - binance ETH/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance BNB/USDT c 1h
+      train_on:
+        - binance BNB/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance XRP/USDT c 1h
+      train_on:
+        - binance XRP/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance ADA/USDT c 1h
+      train_on:
+        - binance ADA/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance DOGE/USDT c 1h
+      train_on:
+        - binance DOGE/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance SOL/USDT c 1h
+      train_on:
+        - binance SOL/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance LTC/USDT c 1h
+      train_on:
+        - binance LTC/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance TRX/USDT c 1h
+      train_on:
+        - binance TRX/USDT c 1h
+      ta_features: ["rsi", "macd"]
+    - predict: binance DOT/USDT c 1h
+      train_on:
+        - binance DOT/USDT c 1h
+      ta_features: ["rsi", "macd"]
+  approach: 2 # 1->50/50; 2->two-sided model-based; 3-> one-sided model-based
+  stake_amount: 20 # Base stake amount PER FEED (will be multiplied by dynamic factors if dynamic_staking enabled). With 10 feeds, total = 20 * 10 = 200 OCEAN
+  
+  # Dynamic staking configuration
+  dynamic_staking:
+    enabled: true # Enable dynamic stake adjustment
+    # Note: base stake comes from stake_amount above (line 28)
+    max_stake_multiplier: 3.0 # Never bet more than 3x base stake
+    min_stake_multiplier: 0.1 # Never bet less than 0.1x base stake
+    risk_tolerance: 0.02 # 2% of wallet per epoch max
+    
+    # Volatility thresholds (0-1 scale)
+    volatility_thresholds:
+      low: 0.3 # Below this = increase stake
+      high: 0.7 # Above this = reduce stake
+      extreme: 0.9 # Above this = minimal stake
+    
+    # Accuracy requirements
+    accuracy_thresholds:
+      minimum: 0.48 # Below this = minimal stake
+      target: 0.55 # Target accuracy for full stake
+      excellent: 0.65 # Above this = increase stake
+    
+    # Performance tracking
+    momentum_window: 20 # Epochs to track for momentum (last 20 predictions)
+    confidence_threshold: 0.02 # Minimum model confidence to stake
+  sim_only:
+    # Enable dynamic slot data loading from lake_data
+    # If true, loads others_stake, revenue, and others_accuracy from historical slot/trueval data
+    # Falls back to simple defaults below if data not available
+    use_dynamic_slot_data: true  # Set to false to use static config values only
+    
+    # Fallback values (only used if use_dynamic_slot_data is false or data not available)
+    # These are simple defaults - dynamic loading will use actual historical values per epoch
+    others_stake: 15.0  # Average OCEAN staked per epoch (fallback)
+    others_accuracy: 0.51  # 51% accuracy (fallback)
+    revenue: 0.093  # OCEAN per epoch per feed (fallback)
+
+  bot_only:
+    # pred_submitter_mgr: "0x73129dFaf1b29Ca024f2b92db7776316f10dC5D1" # Testnet contract | <address of deployed mgr>
+    pred_submitter_mgr: "0xC735300f76Ef2713dEc6c13a8083B5fd0F76FCce" # Mainnet contract (your deployed contract)
+    s_start_payouts: 220 # in s. Run payout if > this time left. 0 to disable
+    s_until_epoch_end: 60 # in s. Base threshold - start predicting if <= this time left. The bot uses DYNAMIC thresholds: at top-of-hour (20 feeds) uses 60+600=660s threshold (11 min early), at non-top-of-hour (10 feeds) uses 60+240=300s threshold. For 20 feeds, we need ~9 minutes total (calculation ~3-4min + contract buffer 5min), so starting 11 min early ensures successful submission.
+    payout_batch_size: 8 # no. epochs to payout in each batch
+    min_payout_slots: 0 # Run payout if payout is available for > this many slots
+    # Time-based feed selection: Use 10 base feeds (5m) normally, 20 feeds (10 5m + 10 1h) at start of every hour
+    base_feeds_only: True # Only use base feeds (first 10 = 5m feeds) unless at start of hour
+    base_feed_count: 10 # Number of base feeds (first 10 = all 5m feeds)
+    extended_feed_hours: [] # Empty = use extended feeds at start of every hour (minute = 0). Or specify specific hours like [3, 4, 5]
+    
+  aimodel_data_ss: # used by AimodelDataFactory
+    max_n_train: 6000 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    autoregressive_n: 200 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    transform: RelDiff # Relative differences work better than raw prices for crypto
+    
+  aimodel_ss: # used by AimodelFactory
+    approach: ClassifCNNLSTM # CNN-LSTM hybrid - optimal for predictoor bot (requires TensorFlow)
+    weight_recent: 10x_5x # Weight recent data more heavily (crypto markets change fast)
+    balance_classes: None # None works better for deep learning models
+    calibrate_probs: None # Raw probabilities for CNN-LSTM (calibration handled internally)
+    calibrate_regr: CurrentYval # CurrentYval | None
+    train_every_n_epochs: 10 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    calc_imps: True # REQUIRED: Enable for dashboard and feature analysis
+    mixed_precision: true # Enable TensorFlow mixed_float16 policy (set true on RTX 30/40 GPUs)
+    # CNN-LSTM hyperparameters - Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    cnn_lstm_epochs: 50 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    cnn_lstm_batch_size: 64 # Optimized from multisim Run #26 (will auto-increase on GPU for RTX 3090)
+    cnn_lstm_cnn_filters: [32, 64] # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    cnn_lstm_n_cnn_layers: 2 # Recommended: 1-3
+    cnn_lstm_lstm_units: 64 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    cnn_lstm_n_lstm_layers: 2 # Recommended: 1-2
+    cnn_lstm_dropout_rate: 0.2 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    cnn_lstm_learning_rate: 0.01 # Optimized from multisim Run #26 (55.87% accuracy, 91.94 OCEAN profit - BEST PDR PROFIT)
+    # seed: 42
+
+  my_addresses: [0xcAC53eeBaa6eC2055b3987ef3631B4B04a88C6B5, 0x765E3862DdABf9eaE4f271212250cD9C289728a4, 0xb960cc9995A35631aa997d4214c9db8e7EeE2Efc, 0xa97de51CACA682fF8ef5a1953d275b58e21BB42F] # Replace with your wallet address
+
+wallet_manager_ss: # Automatic wallet balance management
+  enabled: true # Enable automatic excess reward transfer
+  min_balance_OCEAN: 2290 # Minimum OCEAN to maintain in first account (for bot operations)
+  second_account: "0x58c7a83dc951277962464ebf0cce7a4ccca4f0fc" # Address to receive excess rewards
+  auto_transfer: true # Automatically transfer excess after payouts
+
+exchange_mgr_ss: # used by trader and sim
+  timeout: 30000
+  ccxt_params:
+    createMarketBuyOrderRequiresPrice: False
+    defaultType: spot
+
+trader_ss:
+  feed: binance BTC/USDT c 5m # MUST use Binance (matches prediction feed)
+  # Note: For perps, use: binance BTC/USDT-PERP c 5m (requires CCXT modification)
+  # The trader bot automatically reads predictions from blockchain (submitted by predictoor bot)
+  sim_only:
+    buy_amt: 1000 USD # buy this amount in each epoch
+    fee_percent: 0.0005 # 0.05% - realistic perps fees (0.0005 = 0.05%)
+    confidence_threshold: 0.06 # Higher threshold for volatile market (0.06 = 6%)
+    stop_loss_percent: 0.025 # 2.5% stop in current volatility (0.025 = 2.5%)
+    take_profit_percent: 0.10 # 10% target for $87k range (0.10 = 10%)
+
+  bot_only:
+    min_buffer: 45 # Extra buffer for volatility (in seconds)
+    max_tries: 5 # Max no. attempts to process a feed
+    position_size: 0.05 # Conservative scaling: ~$4,400 per trade at $87k BTC (0.05 BTC)
+
+sim_ss: # sim only
+  log_dir: logs
+  test_n: 500 # Reduced to fit max_n_train=2000: with 2160 available points, max test_n = 156. Using 150 for safety.
+  tradetype: histmock # histmock | livemock | livereal
+  use_own_model: True # use own model predictions signals if true, else use chain signals
+  mainnet_validation_mode: True # Set to True to match mainnet behavior (testshift=0 on recent data slices)
+  min_volatility_threshold: 0.0001 # Minimum std dev (0.01%) to filter out constant price windows
+
+multisim_ss:
+  approach: SimpleSweep # SimpleSweep | FastSweep (future) | ..
+  test_n: 50 # Use shorter 150-epoch sims for sweeps (sim_ss.test_n only for standalone sim)
+  sweep_params:
+    # ============================================================
+    # CNN-LSTM Hyperparameters (ordered by importance)
+    # ============================================================
+    # Importance ranking based on impact on model performance:
+    # 1-3: Critical (can make or break the model)
+    # 4-6: Very Important (major impact on performance)
+    # 7-9: Important (moderate impact)
+    # 10-12: Less Critical (fine-tuning, smaller impact)
+    
+    # 1. LEARNING RATE [CRITICAL]
+    # Most critical hyperparameter - wrong LR prevents convergence or causes instability
+    # Too high: training unstable, loss explodes. Too low: slow convergence, stuck in local minima
+    - predictoor_ss.aimodel_ss.cnn_lstm_learning_rate: "0.0001, 0.001, 0.01"
+    
+    # 2. SEQUENCE LENGTH (autoregressive_n) [CRITICAL]
+    # Determines temporal context - how much history the model sees
+    # Too short: misses long-term patterns. Too long: noise, overfitting, slow training
+    - predictoor_ss.aimodel_data_ss.autoregressive_n: "200, 220, 240, 250"
+    
+    # 3. TRAINING DATA SIZE (max_n_train) [CRITICAL]
+    # Amount of historical data for training - directly affects generalization
+    # More data usually better (up to a point), but requires more compute
+    # Note: Data is loaded once based on lake_ss time range, then sliced per max_n_train value
+    - predictoor_ss.aimodel_data_ss.max_n_train: "4000, 5000, 6000, 7000"
+    
+    # 4. LSTM UNITS [VERY IMPORTANT]
+    # Model capacity for sequence modeling - determines how much information LSTM can store
+    # Too small: underfitting. Too large: overfitting, slow training
+    - predictoor_ss.aimodel_ss.cnn_lstm_lstm_units: "64, 128, 256"
+    
+    # 5. EPOCHS [VERY IMPORTANT]
+    # Number of training iterations - need enough to converge but not overfit
+    # Too few: underfitting. Too many: overfitting, wasted compute
+    - predictoor_ss.aimodel_ss.cnn_lstm_epochs: "50, 80, 100, 120, 150"
+    
+    # 6. DROPOUT RATE [VERY IMPORTANT]
+    # Regularization strength - critical for preventing overfitting
+    # Too low: overfitting. Too high: underfitting
+    - predictoor_ss.aimodel_ss.cnn_lstm_dropout_rate: "0.2, 0.3, 0.5"
+    
+    # 7. CNN FILTERS [IMPORTANT]
+    # Feature extraction capacity - determines how many patterns CNN can detect
+    # More filters: more features, but more parameters and compute
+    - predictoor_ss.aimodel_ss.cnn_lstm_cnn_filters:
+        - [32, 64]
+        - [64, 128]
+    
+    # 8. BATCH SIZE [IMPORTANT]
+    # Training stability and speed - affects gradient estimates
+    # Smaller: more noisy gradients, more updates. Larger: smoother gradients, fewer updates
+    # For RTX 3090 (24GB VRAM): Use larger batches (256-2048) for maximum GPU utilization
+    # Larger batches = better GPU utilization, faster training, similar accuracy
+    - predictoor_ss.aimodel_ss.cnn_lstm_batch_size: "64, 128, 256, 512"
+    
+    # 9. RETRAIN INTERVAL (train_every_n_epochs) [IMPORTANT]
+    # How often to retrain model - balances freshness vs compute cost
+    # More frequent: fresher model, more compute. Less frequent: stale model, less compute
+    - predictoor_ss.aimodel_ss.train_every_n_epochs: "8, 10, 12"
+    
+    # # 10. LSTM LAYERS [LESS CRITICAL]
+    # # Depth of sequence modeling - deeper can capture more complex patterns
+    # # Usually 1-2 layers sufficient, more can cause vanishing gradients
+    # - predictoor_ss.aimodel_ss.cnn_lstm_n_lstm_layers: "1, 2"
+    
+    # # 11. CNN LAYERS [LESS CRITICAL]
+    # # Depth of feature extraction - deeper can learn hierarchical features
+    # # Usually 1-3 layers, more can cause overfitting
+    # - predictoor_ss.aimodel_ss.cnn_lstm_n_cnn_layers: "1, 2, 3"
+    
+    # # 12. TA FEATURES & FEED COUNT [LESS CRITICAL]
+    # # Data features and diversity - can help but less critical than core hyperparameters
+    # # Testing 5, 6, 7, 8, 9, 10 feed configurations
+    # # All configs: Always include 10 1h feeds + variable 5m feeds, TA features always ["rsi", "macd"]
+    # # ============================================================
+    # - predictoor_ss.predict_train_feedsets:
+    #     # 5 feeds (5m) + 10 feeds (1h) = 15 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #     # 6 feeds (5m) + 10 feeds (1h) = 16 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 5m
+    #         train_on:
+    #           - binance DOGE/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #     # 7 feeds (5m) + 10 feeds (1h) = 17 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 5m
+    #         train_on:
+    #           - binance DOGE/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 5m
+    #         train_on:
+    #           - binance SOL/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #     # 8 feeds (5m) + 10 feeds (1h) = 18 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 5m
+    #         train_on:
+    #           - binance DOGE/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 5m
+    #         train_on:
+    #           - binance SOL/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 5m
+    #         train_on:
+    #           - binance LTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #     # 9 feeds (5m) + 10 feeds (1h) = 19 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 5m
+    #         train_on:
+    #           - binance DOGE/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 5m
+    #         train_on:
+    #           - binance SOL/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 5m
+    #         train_on:
+    #           - binance LTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 5m
+    #         train_on:
+    #           - binance TRX/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #     # 10 feeds (5m) + 10 feeds (1h) = 20 total feeds, ta_features: ["rsi", "macd"]
+    #     -
+    #       - predict: binance BTC/USDT c 5m
+    #         train_on:
+    #           - binance BTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 5m
+    #         train_on:
+    #           - binance ETH/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 5m
+    #         train_on:
+    #           - binance BNB/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 5m
+    #         train_on:
+    #           - binance XRP/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 5m
+    #         train_on:
+    #           - binance ADA/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 5m
+    #         train_on:
+    #           - binance DOGE/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 5m
+    #         train_on:
+    #           - binance SOL/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 5m
+    #         train_on:
+    #           - binance LTC/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 5m
+    #         train_on:
+    #           - binance TRX/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 5m
+    #         train_on:
+    #           - binance DOT/USDT c 5m
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BTC/USDT c 1h
+    #         train_on:
+    #           - binance BTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ETH/USDT c 1h
+    #         train_on:
+    #           - binance ETH/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance BNB/USDT c 1h
+    #         train_on:
+    #           - binance BNB/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance XRP/USDT c 1h
+    #         train_on:
+    #           - binance XRP/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance ADA/USDT c 1h
+    #         train_on:
+    #           - binance ADA/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOGE/USDT c 1h
+    #         train_on:
+    #           - binance DOGE/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance SOL/USDT c 1h
+    #         train_on:
+    #           - binance SOL/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance LTC/USDT c 1h
+    #         train_on:
+    #           - binance LTC/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance TRX/USDT c 1h
+    #         train_on:
+    #           - binance TRX/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+    #       - predict: binance DOT/USDT c 1h
+    #         train_on:
+    #           - binance DOT/USDT c 1h
+    #         ta_features: ["rsi", "macd"]
+
+# ------------------------------------------------------------------
+# Bots run by OPF
+
+publisher_ss:
+  sapphire-mainnet:
+    fee_collector_address: 0x0000000000000000000000000000000000000000
+    feeds:
+      - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT c 5m,1h
+  oasis_sapphire:
+    fee_collector_address: 0x0000000000000000000000000000000000000000
+    feeds:
+      - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT c 5m,1h
+  sapphire-testnet:
+    fee_collector_address: 0x0000000000000000000000000000000000000000
+    feeds:
+      - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT c 5m,1h
+  oasis_sapphire_testnet:
+    fee_collector_address: 0x0000000000000000000000000000000000000000
+    feeds:
+      - binance BTC/USDT ETH/USDT BNB/USDT XRP/USDT ADA/USDT DOGE/USDT SOL/USDT LTC/USDT TRX/USDT DOT/USDT c 5m,1h
+  development:
+    fee_collector_address: 0x0000000000000000000000000000000000000000
+    feeds:
+      - binance BTC/USDT ETH/USDT XRP/USDT c 5m
+
+trueval_ss:
+  feeds:
+    # All 20 feeds matching predict_train_feedsets: 10 5m feeds + 10 1h feeds
+    # Base feeds (5m) - 10 feeds
+    - binance BTC/USDT c 5m
+    - binance ETH/USDT c 5m
+    - binance BNB/USDT c 5m
+    - binance XRP/USDT c 5m
+    - binance ADA/USDT c 5m
+    - binance DOGE/USDT c 5m
+    - binance SOL/USDT c 5m
+    - binance LTC/USDT c 5m
+    - binance TRX/USDT c 5m
+    - binance DOT/USDT c 5m
+    # Extended feeds (1h) - 10 feeds
+    - binance BTC/USDT c 1h
+    - binance ETH/USDT c 1h
+    - binance BNB/USDT c 1h
+    - binance XRP/USDT c 1h
+    - binance ADA/USDT c 1h
+    - binance DOGE/USDT c 1h
+    - binance SOL/USDT c 1h
+    - binance LTC/USDT c 1h
+    - binance TRX/USDT c 1h
+    - binance DOT/USDT c 1h
+  batch_size: 30
+  sleep_time: 30
+
+dfbuyer_ss:
+  feeds:
+    # All 20 feeds matching predict_train_feedsets: 10 5m feeds + 10 1h feeds
+    # Base feeds (5m) - 10 feeds
+    - binance BTC/USDT c 5m
+    - binance ETH/USDT c 5m
+    - binance BNB/USDT c 5m
+    - binance XRP/USDT c 5m
+    - binance ADA/USDT c 5m
+    - binance DOGE/USDT c 5m
+    - binance SOL/USDT c 5m
+    - binance LTC/USDT c 5m
+    - binance TRX/USDT c 5m
+    - binance DOT/USDT c 5m
+    # Extended feeds (1h) - 10 feeds
+    - binance BTC/USDT c 1h
+    - binance ETH/USDT c 1h
+    - binance BNB/USDT c 1h
+    - binance XRP/USDT c 1h
+    - binance ADA/USDT c 1h
+    - binance DOGE/USDT c 1h
+    - binance SOL/USDT c 1h
+    - binance LTC/USDT c 1h
+    - binance TRX/USDT c 1h
+    - binance DOT/USDT c 1h
+  batch_size: 20
+  consume_interval_seconds: 86400
+  weekly_spending_limit: 37000
+
+payout_ss:
+  batch_size: 250
+
+topup_ss:
+  addresses:
+    - opf_addresses
+#    - 0xabcd...
+#  min_bal: 20
+#  topup_bal: 30
+
+# ------------------------------------------------------------------
+# Network settings
+
+web3_pp:
+  sapphire-testnet:
+    address_file: "~/.ocean/ocean-contracts/artifacts/address.json"
+    rpc_url: https://testnet.sapphire.oasis.dev
+    subgraph_url: https://v4.subgraph.sapphire-testnet.oceanprotocol.com/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0xe02a421dfc549336d47efee85699bd0a3da7d6ff" # OPF deployer address
+
+  oasis_sapphire_testnet:
+    address_file: "~/.ocean/ocean-contracts/artifacts/address.json"
+    rpc_url: https://testnet.sapphire.oasis.dev
+    subgraph_url: https://v4.subgraph.sapphire-testnet.oceanprotocol.com/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0xe02a421dfc549336d47efee85699bd0a3da7d6ff" # OPF deployer address
+
+  sapphire-mainnet:
+    address_file: "~/.ocean/ocean-contracts/artifacts/address.json"
+    rpc_url: https://sapphire.oasis.io
+    subgraph_url: https://v4.subgraph.sapphire-mainnet.oceanprotocol.com/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0x4ac2e51f9b1b0ca9e000dfe6032b24639b172703" # OPF deployer address
+
+  oasis_sapphire:
+    address_file: "~/.ocean/ocean-contracts/artifacts/address.json"
+    rpc_url: https://sapphire.oasis.io
+    subgraph_url: https://v4.subgraph.sapphire-mainnet.oceanprotocol.com/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0x4ac2e51f9b1b0ca9e000dfe6032b24639b172703" # OPF deployer address
+
+  development:
+    address_file: "~/.ocean/ocean-contracts/artifacts/address.json"
+    rpc_url: http://localhost:8545
+    subgraph_url: http://localhost:9000/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0xe2DD09d719Da89e5a3D0F2549c7E24566e947260" # OPF deployer address. Taken from ocean.py setup-local.md FACTORY_DEPLOYER_PRIVATE_KEY
+
+  development2:
+    address_file: "~/barge-pytest.address.json"
+    private_key: "0xc594c6e5def4bab63ac29eed19a134c130388f74f019bc74b8f4389df2837a58"
+    rpc_url: http://74.234.16.165:8545
+    subgraph_url: http://74.234.16.165:9000/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0xe2DD09d719Da89e5a3D0F2549c7E24566e947260" # OPF deployer address. Taken from ocean.py setup-local.md FACTORY_DEPLOYER_PRIVATE_KEY
+
+  barge-predictoor-bot:
+    address_file: "~/barge-predictoor-bot.address.json"
+    private_key: "0xc594c6e5def4bab63ac29eed19a134c130388f74f019bc74b8f4389df2837a58" # address is 0xe2DD...
+    rpc_url: http://4.245.224.119:8545 # from VPS
+    subgraph_url: http://4.245.224.119:9000/subgraphs/name/oceanprotocol/ocean-subgraph # from VPS
+    owner_addrs: "0xe2DD09d719Da89e5a3D0F2549c7E24566e947260" # OPF deployer address. Taken from ocean.py setup-local.md FACTORY_DEPLOYER_PRIVATE_KEY
+
+  barge-pytest:
+    address_file: "~/barge-pytest.address.json"
+    private_key: "0xc594c6e5def4bab63ac29eed19a134c130388f74f019bc74b8f4389df2837a58"
+    rpc_url: http://74.234.16.165:8545
+    subgraph_url: http://74.234.16.165:9000/subgraphs/name/oceanprotocol/ocean-subgraph
+    owner_addrs: "0xe2DD09d719Da89e5a3D0F2549c7E24566e947260" # OPF deployer address. Taken from ocean.py setup-local.md FACTORY_DEPLOYER_PRIVATE_KEY
+
+deployment_configs:
+  testnet_predictoor_deployment:
+    cpu: "1"
+    memory: "512Mi"
+    source: "binance"
+    type: "predictoor"
+    approach: 3
+    network: "sapphire-testnet"
+    s_until_epoch_end: 20
+    pdr_backend_image_source: "oceanprotocol/pdr-backend:latest"
+    agents:
+      - pair: "BTC/USDT"
+        stake_amt: 0.1
+        timeframe: 5m
+        approach: 1
+      - pair: "ETH/USDT"
+        stake_amt: 1
+        timeframe: 1h
+        s_until_epoch_end: 100

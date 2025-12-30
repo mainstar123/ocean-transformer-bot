@@ -1,0 +1,31 @@
+[Unit]
+Description=Ocean Predictoor Data Fetcher Service
+After=network.target
+
+[Service]
+Type=simple
+User=ocean
+Group=ocean
+WorkingDirectory=/home/ocean/ocean_predictoor_bot
+Environment="PATH=/home/ocean/ocean_predictoor_bot/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=/home/ocean/ocean_predictoor_bot"
+# Load environment variables if config exists
+EnvironmentFile=-/home/ocean/ocean_predictoor_bot/pdr_config.systemd.env
+
+# Run the comprehensive data fetching script
+ExecStart=/home/ocean/ocean_predictoor_bot/venv/bin/python /home/ocean/ocean_predictoor_bot/fetch_all_data.py
+
+# Restart policy
+Restart=always
+RestartSec=30
+
+# Logging
+StandardOutput=append:/home/ocean/ocean_predictoor_bot/logs/data_fetching_service.log
+StandardError=append:/home/ocean/ocean_predictoor_bot/logs/data_fetching_service.log
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

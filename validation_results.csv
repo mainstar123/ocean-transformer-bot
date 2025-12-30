@@ -1,0 +1,2 @@
+config_id,config,validation_accuracy,full_training
+1,"OrderedDict([('autoregressive_n', 500), ('learning_rate', 0.003), ('transformer_dropout_rate', 0.11632439049800504), ('transformer_heads', 6), ('transformer_hidden', 128), ('transformer_layers', 4)])",0.5,True

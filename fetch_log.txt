@@ -1,0 +1,92 @@
+warning: unable to access '/root/.config/git/ignore': Permission denied
+🚀 Starting comprehensive data fetch for 20 feeds...
+Target: 16,000+ samples per feed for training
+
+[1/20] Fetching BTC/USDT 5m...
+  Existing data: 11000 samples
+  ✅ SUFFICIENT: 27000 samples (16000 new)
+
+[2/20] Fetching BTC/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[3/20] Fetching ETH/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[4/20] Fetching ETH/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[5/20] Fetching BNB/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[6/20] Fetching BNB/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[7/20] Fetching XRP/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[8/20] Fetching XRP/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[9/20] Fetching ADA/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[10/20] Fetching ADA/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[11/20] Fetching DOGE/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[12/20] Fetching DOGE/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[13/20] Fetching SOL/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[14/20] Fetching SOL/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[15/20] Fetching LTC/USDT 5m...
+  Existing data: 9000 samples
+  ✅ SUFFICIENT: 26000 samples (16000 new)
+
+[16/20] Fetching LTC/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[17/20] Fetching TRX/USDT 5m...
+  Existing data: 10000 samples
+  ✅ SUFFICIENT: 26000 samples (16000 new)
+
+[18/20] Fetching TRX/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+[19/20] Fetching DOT/USDT 5m...
+  Existing data: 10000 samples
+  ✅ SUFFICIENT: 25000 samples (16000 new)
+
+[20/20] Fetching DOT/USDT 1h...
+  Existing data: 32000 samples
+  ✅ SUFFICIENT: 32005 samples (16000 new)
+
+📊 FINAL RESULTS:
+  Feeds processed: 20/20
+  Feeds with sufficient data (≥15,500): 20/20
+  Total data points: 574,050
+🎉 SUCCESS: All feeds ready for training!
+
+✅ You can now run training without 'Too little data' errors.
+💡 Run: pdr predictoor my_ppss.yaml sapphire-mainnet
