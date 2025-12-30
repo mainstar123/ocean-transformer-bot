@@ -37,7 +37,7 @@ install_requirements = [
     "scikit-learn==1.5.2",
     "statsmodels==0.14.4",
     "time_machine==2.16.0",
-    "typeguard==4.4.1",
+    "typeguard==4.4.4",
     "xgboost==2.1.3",
     "tensorflow>=2.13.0",  # For CNN-GRU and LSTM models
     "web3==6.20.2",
